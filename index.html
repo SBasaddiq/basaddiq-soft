@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#15803d" />
+  <title>باصديق سوفت</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --green-900: #14532d;
+      --green-700: #15803d;
+      --green-600: #16a34a;
+      --green-100: #dcfce7;
+      --green-stripe: #eef8f1;
+      --bg: #f3f7f4;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dce7df;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: linear-gradient(135deg, var(--green-900), var(--green-700));
+      color: #fff; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(20, 83, 45, 0.25);
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.14); color: #fff; border: none;
+      width: 38px; height: 38px; border-radius: 10px; font-size: 18px; cursor: pointer;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; }
+    .topbar-actions { display: flex; gap: 8px; }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; z-index: 50; }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: -290px; width: 280px; height: 100%;
+      background: #fff; z-index: 60; transition: right 0.25s ease;
+      display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+    }
+    .drawer.open { right: 0; }
+    .drawer-header { background: var(--green-700); color: #fff; padding: 18px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .drawer-list { padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .drawer-item {
+      width: 100%; text-align: right; background: #f8fafc; border: 1px solid var(--border);
+      padding: 12px 14px; border-radius: 10px; font-size: 15px; font-weight: 600;
+      color: var(--text); cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .drawer-item:hover { background: var(--green-100); border-color: var(--green-600); }
+
+    .container { padding: 16px; max-width: 760px; margin: 0 auto; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .tile {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px 12px; display: flex; flex-direction: column; align-items: center;
+      gap: 10px; position: relative; cursor: pointer; box-shadow: 0 2px 6px rgba(20, 83, 45, 0.05);
+    }
+    .tile-icon {
+      width: 54px; height: 54px; border-radius: 16px;
+      background: var(--green-100); color: var(--green-700);
+      display: grid; place-items: center; font-size: 26px; font-weight: 700;
+    }
+    .tile-label { background: var(--green-700); color: #fff; padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+    .tile-plus {
+      position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: var(--green-600); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+    }
+
+    .full-window { position: fixed; inset: 0; z-index: 80; background: var(--bg); display: none; flex-direction: column; }
+    .full-window.open { display: flex; }
+    .win-body { flex: 1; overflow-y: auto; padding: 12px; padding-bottom: 84px; }
+    .win-footer {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 58px;
+      background: var(--green-900); color: #fff; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between; z-index: 85;
+    }
+    .fab-add {
+      width: 44px; height: 44px; border-radius: 50%; border: none;
+      background: var(--green-600); color: #fff; font-size: 26px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .search-bar-grid { display: grid; grid-template-columns: 115px 1fr; gap: 8px; margin-bottom: 10px; }
+    .list-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge { background: var(--green-100); color: var(--green-700); padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-warn { background: #fef3c7; color: #92400e; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+    table.data-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: 13px; }
+    table.data-table th, table.data-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    table.data-table th { background: var(--green-700); color: #fff; }
+    table.data-table tbody tr.stripe-even { background: #ffffff; }
+    table.data-table tbody tr.stripe-odd { background: var(--green-stripe); }
+    table.data-table tbody tr.clickable-row { cursor: pointer; }
+    table.data-table tbody tr.clickable-row:hover { filter: brightness(0.97); }
+
+    .acc-group { background: #fff; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .acc-header {
+      padding: 12px 14px; background: var(--green-100); color: var(--green-900);
+      font-weight: 800; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .acc-row {
+      padding: 11px 14px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #fff;
+    }
+    .acc-row:hover { background: var(--green-stripe); }
+
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: #fff; border-bottom: 1px solid var(--border); padding: 10px 12px; font-size: 14px;
+    }
+    .switch-wrap { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+    .link-btn { background: none; border: none; color: var(--green-900); font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .field-line { display: flex; align-items: center; gap: 8px; margin: 10px 0; position: relative; background: #fff; padding: 4px 10px; border-radius: 10px; }
+    .field-line input { border: none; border-bottom: 2px solid var(--green-700); border-radius: 0; padding: 8px 4px; background: transparent; width: 100%; }
+    .field-line.danger-line input { border-bottom-color: #e11d48; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    input, select, textarea, button.primary, button.secondary {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 14px; background: #fff;
+    }
+    button.primary { background: var(--green-700); color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button.secondary { background: var(--green-100); color: var(--green-900); border: 1px solid var(--green-600); font-weight: 700; cursor: pointer; }
+    button.danger-sm { background: #fee2e2; color: #991b1b; border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+    .item-search-box { display: flex; align-items: center; gap: 6px; border: 2px solid var(--green-700); border-radius: 10px; padding: 6px 8px; background: #fff; position: relative; }
+    .item-search-box input { border: none; outline: none; padding: 4px; flex: 1; }
+    .item-code-input { width: 92px !important; flex: 0 0 92px !important; border-left: 1px solid var(--border) !important; padding-left: 8px !important; }
+    .circle-plus {
+      width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--green-700);
+      background: var(--green-100); color: var(--green-900); font-size: 20px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    .dropdown-list {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 160;
+      background: #fff; border: 1px solid #94a3b8; border-radius: 10px;
+      max-height: 220px; overflow-y: auto; box-shadow: 0 10px 24px rgba(0,0,0,0.18); display: none;
+    }
+    .dropdown-list.open { display: block; }
+    .dropdown-row { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .dropdown-row:hover { background: var(--green-100); }
+
+    .inv-totals {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #e8f3ec;
+      border-top: 2px solid var(--green-700); padding: 8px 12px; z-index: 95; font-size: 12px;
+    }
+    .totals-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: center; }
+    .totals-grid input { padding: 4px 6px; font-size: 12px; height: 28px; }
+
+    .dialog-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 130;
+    }
+    .dialog-backdrop.open { display: flex; }
+    .dialog-card {
+      width: 100%; max-width: 480px; background: #fff; border-radius: 14px;
+      padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto;
+    }
+    .dialog-title { font-size: 16px; font-weight: 800; color: var(--green-900); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+    .info-badge-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--green-700);
+      background: var(--green-100); color: var(--green-900); font-weight: 800; font-style: italic; cursor: pointer;
+    }
+    .print-header-box {
+      background: #fff; border: 1px dashed var(--green-700); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 10px; display: flex; gap: 10px; align-items: center;
+    }
+    .print-logo { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0; font-size: 13px; }
+    .perm-item { display: flex; align-items: center; gap: 6px; background: #f8fafc; padding: 6px 8px; border-radius: 8px; }
+    .note-box { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; padding: 10px 12px; border-radius: 10px; font-size: 12px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-right">
+      <button class="icon-btn" id="openDrawer" aria-label="القائمة">☰</button>
+      <span class="brand-title">باصديق سوفت</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="openModule('reports')" title="التقارير">🔔</button>
+      <button class="icon-btn" onclick="shareApp()" title="مشاركة">⤴</button>
+      <button class="icon-btn" onclick="exportData()" title="تصدير نسخة">🛡</button>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-header">
+      <strong>قائمة باصديق سوفت</strong>
+      <button class="icon-btn" id="closeDrawer">✕</button>
+    </div>
+    <div class="drawer-list">
+      <button class="drawer-item" onclick="openDrawerModule('stock')"><span>عمليات مخزنية</span><span>‹</span></button>
+      <button class="drawer-item" onclick="openDrawerModule('journal')"><span>قيود وحسابات</span><span>‹</span></button>
+      <button class="drawer-item" onclick="openDrawerModule('currencies')"><span>العملات</span><span>‹</span></button>
+      <button class="drawer-item" onclick="openDrawerModule('settings')"><span>الضبط</span><span>‹</span></button>
+    </div>
+  </aside>
+
+  <main class="container">
+    <section class="quick-grid">
+      <div class="tile" onclick="openModule('sales')">
+        <button class="tile-plus" onclick="event.stopPropagation(); openInvoiceEditor('sale')">+</button>
+        <div class="tile-icon">🛒</div>
+        <div class="tile-label">المبيعات</div>
+      </div>
+
+      <div class="tile" onclick="openModule('purchases')">
+        <button class="tile-plus" onclick="event.stopPropagation(); openInvoiceEditor('purchase')">+</button>
+        <div class="tile-icon">📥</div>
+        <div class="tile-label">المشتريات</div>
+      </div>
+
+      <div class="tile" onclick="openModule('vouchers')">
+        <div class="tile-icon">💵</div>
+        <div class="tile-label">قبض/صرف</div>
+      </div>
+
+      <div class="tile" onclick="openModule('accounts')">
+        <div class="tile-icon">📒</div>
+        <div class="tile-label">الحسابات</div>
+      </div>
+
+      <div class="tile" onclick="openModule('items')">
+        <div class="tile-icon">📦</div>
+        <div class="tile-label">الأصناف</div>
+      </div>
+
+      <div class="tile" onclick="openModule('reports')">
+        <div class="tile-icon">📊</div>
+        <div class="tile-label">التقارير</div>
+      </div>
+    </section>
+  </main>
+
+  <section class="full-window" id="moduleWindow">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="closeModule()">←</button>
+        <strong id="moduleTitle">القسم</strong>
+      </div>
+      <div class="topbar-actions" id="moduleHeaderActions"></div>
+    </header>
+    <div class="win-body" id="moduleBody"></div>
+    <footer class="win-footer" id="moduleFooter">
+      <span id="moduleFooterText">0</span>
+      <button class="fab-add" id="moduleFab" onclick="onModuleFab()">+</button>
+    </footer>
+  </section>
+
+  <section class="full-window" id="statementWindow" style="z-index:92;background:#fff;">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="closeStatement()">←</button>
+        <strong id="stmtTitle">حركة الحساب</strong>
+      </div>
+      <button class="icon-btn" onclick="openVoucherDialog(activeStatementAccount)" title="إضافة سند">+</button>
+    </header>
+    <div class="win-body" id="stmtBody"></div>
+    <footer class="win-footer">
+      <span id="stmtBalanceText">الرصيد: 0</span>
+      <button class="fab-add" onclick="openVoucherDialog(activeStatementAccount)">+</button>
+    </footer>
+  </section>
+
+  <section class="full-window" id="invoiceWindow" style="z-index:95;background:#fff;">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button class="icon-btn" onclick="closeInvoiceEditor()">←</button>
+        <strong id="invTitle">شراء آجل</strong>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="printCurrentInvoice()" title="طباعة">🖨</button>
+        <button class="icon-btn" onclick="saveInvoice()" title="حفظ">💾</button>
+      </div>
+    </header>
+    <div class="win-body" style="padding-bottom:135px;">
+      <div id="invCompanyHeader"></div>
+
+      <div class="meta-strip">
+        <label class="switch-wrap"><input type="checkbox" id="invIsCredit" checked onchange="syncInvoiceTitle()" /><span>آجل</span></label>
+        <select id="invWarehouse" style="width:auto;padding:6px 10px;">
+          <option value="المخزن الرئيسي">المخزن الرئيسي</option>
+          <option value="مخزن الفرع">مخزن الفرع</option>
+        </select>
+        <label class="switch-wrap"><input type="checkbox" id="invIsReturn" onchange="syncInvoiceTitle()" /><span>مرتجع</span></label>
+      </div>
+
+      <div class="meta-strip">
+        <button type="button" class="link-btn" id="invCurrencyBtn" onclick="openCurrencyPicker()">ريال سعودي ▾</button>
+        <input type="date" id="invDate" style="width:auto;padding:6px 8px;" />
+      </div>
+
+      <div class="field-line danger-line">
+        <input type="text" id="invPartyInput" placeholder="المورد / العميل" autocomplete="off" onfocus="openPartyDropdown()" oninput="renderPartyDropdown()" />
+        <button type="button" class="secondary" style="width:auto;padding:7px 10px;white-space:nowrap;" onclick="openNewPartyDialog()">+ جديد</button>
+        <div class="dropdown-list" id="partyDropdown"></div>
+      </div>
+
+      <div class="form-row">
+        <input type="text" id="invNumber" placeholder="رقم فاتورة المورد" />
+        <input type="text" id="invNotes" placeholder="ملاحظات" />
+      </div>
+
+      <div class="item-search-box">
+        <button type="button" class="circle-plus" onclick="openItemCardDialog()" title="إضافة صنف جديد">+</button>
+        <input type="text" id="invItemCode" class="item-code-input" placeholder="رقم الصنف" autocomplete="off" onfocus="openItemDropdown()" oninput="renderItemDropdown()" />
+        <input type="text" id="invItemSearch" placeholder="إكتب اسم الصنف" autocomplete="off" onfocus="openItemDropdown()" oninput="renderItemDropdown()" />
+        <div class="dropdown-list" id="itemDropdown"></div>
+      </div>
+
+      <table class="data-table" style="margin-top:10px;">
+        <thead>
+          <tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr>
+        </thead>
+        <tbody id="invRowsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="inv-totals">
+      <div class="totals-grid">
+        <div>الخصم: <input type="number" id="invDiscount" value="0" step="0.01" oninput="recalcTotals()" /></div>
+        <div>رسوم أخرى: <input type="number" id="invFees" value="0" step="0.01" oninput="recalcTotals()" /></div>
+        <div>المدفوع: <input type="number" id="invPaid" value="0" step="0.01" oninput="recalcTotals()" /></div>
+        <div><strong>الصافي: <span id="invNet">0</span></strong></div>
+        <div><strong>المتبقي: <span id="invRemaining">0</span></strong></div>
+        <div style="text-align:left;color:var(--green-900);font-weight:700;" id="invCurrencyLabel">ريال سعودي</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="dialog-backdrop" id="dialogBackdrop">
+    <div class="dialog-card" id="dialogCard"></div>
+  </div>
+
+  <script>
+    const KEYS = {
+      items: 'basaddiq_items_v6',
+      invoices: 'basaddiq_invoices_v6',
+      vouchers: 'basaddiq_vouchers_v6',
+      accounts: 'basaddiq_accounts_v6',
+      rateHistory: 'basaddiq_rate_history_v6',
+      settings: 'basaddiq_settings_v6',
+      company: 'basaddiq_company_v1',
+      users: 'basaddiq_users_v1',
+      backup: 'basaddiq_backup_v1'
+    };
+
+    const PERMS = ['المبيعات', 'المشتريات', 'السندات', 'الأصناف', 'الحسابات', 'التقارير', 'الضبط'];
+
+    let activeModule = null;
+    let activeStatementAccount = null;
+    let reportTab = 'summary';
+    let settingsTab = 'profile';
+    let itemCodeQuery = '';
+    let itemDescQuery = '';
+    let expandedGroups = { 'العملاء': true, 'الموردون': true, 'الصناديق': false, 'البنوك': false };
+
+    let invMode = 'purchase';
+    let invAutoSeq = 1;
+    let invCurrency = 'ريال سعودي';
+    let invRows = [];
+
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+    document.getElementById('openDrawer').onclick = () => { drawer.classList.add('open'); backdrop.classList.add('open'); };
+    document.getElementById('closeDrawer').onclick = backdrop.onclick = () => { drawer.classList.remove('open'); backdrop.classList.remove('open'); };
+
+    function readKey(k, fb) { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); } catch { return fb; } }
+    function writeKey(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+    function normAr(s) { return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim(); }
+
+    function seedDefaults() {
+      if (!readKey(KEYS.settings, null)) {
+        writeKey(KEYS.settings, { defaultCurrency: 'ريال سعودي', seq: { sales: 0, purchases: 0, vouchers: 0, items: 0 } });
+      }
+      if (!readKey(KEYS.company, null)) {
+        writeKey(KEYS.company, { name: 'منشأة باصديق', address: '', phones: '', logo: '', banks: '' });
+      }
+      if (!readKey(KEYS.users, []).length) {
+        writeKey(KEYS.users, [{ name: 'مدير النظام', role: 'مدير', perms: [...PERMS] }]);
+      }
+      if (!readKey(KEYS.backup, null)) {
+        writeKey(KEYS.backup, { destination: 'local', time: '22:00', account: '', lastRun: '' });
+      }
+      if (!readKey(KEYS.accounts, []).length) {
+        writeKey(KEYS.accounts, [
+          { name: 'باسم بريكان', group: 'العملاء', opening: 0 },
+          { name: 'أبو أصيل', group: 'الموردون', opening: 0 },
+          { name: 'الصندوق الرئيسي', group: 'الصناديق', opening: 0 },
+          { name: 'بنك الكريمي', group: 'البنوك', opening: 0 },
+          { name: 'إيجار المحل', group: 'حسابات أخرى', opening: 0 }
+        ]);
+      }
+      if (!readKey(KEYS.items, []).length) {
+        writeKey(KEYS.items, [
+          { code: '1', name: 'تيوب 20 عريض ق *200* حبة', group: 'عام', unit: 'حبة', openingQty: 64, qty: 64, cost: 5.2, sellPrice: 6.5, reorderPoint: 10, expiry: '', notes: '', roundTo: 0 },
+          { code: '2', name: 'إصلاح سكان الأصلي *52*', group: 'عام', unit: 'طقم', openingQty: 18, qty: 18, cost: 12, sellPrice: 16, reorderPoint: 5, expiry: '', notes: '', roundTo: 10 },
+          { code: '3', name: 'تواير 20 عريض لوتا', group: 'قطع غيار', unit: 'حبة', openingQty: 38, qty: 38, cost: 13, sellPrice: 18, reorderPoint: 40, expiry: '', notes: '', roundTo: 0 }
+        ]);
+        const s = readKey(KEYS.settings, {});
+        s.seq.items = 3;
+        writeKey(KEYS.settings, s);
+      }
+      if (!readKey(KEYS.rateHistory, []).length) {
+        writeKey(KEYS.rateHistory, [
+          { currency: 'ريال يمني', rate: 0.00242, fromDate: '2026-02-15', toDate: '' },
+          { currency: 'ريال سعودي', rate: 1, fromDate: '2025-01-01', toDate: '' }
+        ]);
+      }
+    }
+
+    function nextAutoSeq(keyName) {
+      const s = readKey(KEYS.settings, { defaultCurrency: 'ريال سعودي', seq: {} });
+      s.seq = s.seq || {};
+      const next = (Number(s.seq[keyName]) || 0) + 1;
+      s.seq[keyName] = next;
+      writeKey(KEYS.settings, s);
+      return next;
+    }
+
+    function smartSearchItems(items, codeQ, descQ) {
+      const cN = normAr(codeQ);
+      const dN = normAr(descQ);
+      if (!cN && !dN) return items.map((it, idx) => ({ it, idx, score: 0 }));
+      const qWords = dN.split(/\s+/).filter(Boolean);
+      const ranked = [];
+      items.forEach((it, idx) => {
+        const code = normAr(it.code);
+        const name = normAr(it.name);
+        if (cN && !code.includes(cN)) return;
+        if (dN) {
+          const words = name.split(/\s+/);
+          const allWordsMatch = qWords.every(qw => name.includes(qw));
+          const subseqMatch = isSubsequence(dN, name);
+          if (!allWordsMatch && !subseqMatch) return;
+          let score = 1000;
+          if (name.startsWith(dN)) score = 0;
+          else if (words[0] && words[0].startsWith(qWords[0])) score = 100 + words.findIndex(w => w.includes(qWords[0]));
+          else {
+            const pos = name.indexOf(dN);
+            score = pos >= 0 ? 300 + pos : 600;
+          }
+          ranked.push({ it, idx, score });
+        } else {
+          ranked.push({ it, idx, score: code.startsWith(cN) ? 0 : 100 });
+        }
+      });
+      return ranked.sort((a, b) => a.score - b.score || Number(a.it.code) - Number(b.it.code));
+    }
+    function isSubsequence(needle, haystack) {
+      let i = 0, j = 0;
+      while (i < needle.length && j < haystack.length) { if (needle[i] === haystack[j]) i++; j++; }
+      return i === needle.length;
+    }
+
+    function openDrawerModule(mod) { drawer.classList.remove('open'); backdrop.classList.remove('open'); openModule(mod); }
+
+    function openModule(mod) {
+      activeModule = mod;
+      const titles = {
+        sales: 'قائمة المبيعات', purchases: 'قائمة المشتريات', vouchers: 'السندات (قبض/صرف)',
+        accounts: 'الحسابات', items: 'الأصناف', currencies: 'أسعار العملات',
+        reports: 'التقارير', stock: 'عمليات مخزنية', journal: 'قيود وحسابات', settings: 'الضبط'
+      };
+      document.getElementById('moduleTitle').textContent = titles[mod] || mod;
+      document.getElementById('moduleFab').style.display = ['reports', 'accounts', 'settings'].includes(mod) ? 'none' : 'inline-block';
+      buildModuleLayout();
+      renderModuleData();
+      document.getElementById('moduleWindow').classList.add('open');
+    }
+    function closeModule() { document.getElementById('moduleWindow').classList.remove('open'); }
+
+    function onModuleFab() {
+      if (activeModule === 'sales') openInvoiceEditor('sale');
+      else if (activeModule === 'purchases') openInvoiceEditor('purchase');
+      else if (activeModule === 'items') openItemCardDialog();
+      else if (activeModule === 'currencies') openAddRateDialog();
+      else if (activeModule === 'vouchers' || activeModule === 'journal') openVoucherDialog();
+      else if (activeModule === 'stock') openStockOpDialog();
+    }
+
+    function buildModuleLayout() {
+      const body = document.getElementById('moduleBody');
+      if (activeModule === 'items') {
+        body.innerHTML = `
+          <div class="search-bar-grid">
+            <input id="itemsSearchCode" value="${itemCodeQuery}" placeholder="بحث بالرقم" oninput="itemCodeQuery=this.value;renderItemsRows();" />
+            <input id="itemsSearchDesc" value="${itemDescQuery}" placeholder="بحث ذكي بالوصف (مثال: كراسي)" oninput="itemDescQuery=this.value;renderItemsRows();" />
+          </div>
+          <table class="data-table">
+            <thead><tr><th>رقم</th><th>اسم الصنف</th><th>المجموعة</th><th>ك/الافتتاحية</th><th>تكلفة الوحدة</th></tr></thead>
+            <tbody id="itemsTbody"></tbody>
+          </table>`;
+      } else if (activeModule === 'settings') {
+        body.innerHTML = `
+          <div class="form-row" style="grid-template-columns:repeat(3,1fr);">
+            <button class="${settingsTab === 'profile' ? 'primary' : 'secondary'}" onclick="settingsTab='profile';buildModuleLayout();renderModuleData();">البيانات الشخصية</button>
+            <button class="${settingsTab === 'users' ? 'primary' : 'secondary'}" onclick="settingsTab='users';buildModuleLayout();renderModuleData();">المستخدمون والصلاحيات</button>
+            <button class="${settingsTab === 'backup' ? 'primary' : 'secondary'}" onclick="settingsTab='backup';buildModuleLayout();renderModuleData();">خيارات حفظ البيانات</button>
+          </div>
+          <div id="settingsPane"></div>`;
+      }
+    }
+
+    function renderModuleData() {
+      const body = document.getElementById('moduleBody');
+      const footer = document.getElementById('moduleFooterText');
+
+      if (activeModule === 'items') {
+        renderItemsRows();
+      } else if (activeModule === 'sales' || activeModule === 'purchases') {
+        const mode = activeModule === 'sales' ? 'sale' : 'purchase';
+        const list = readKey(KEYS.invoices, []).filter(x => x.mode === mode);
+        const total = list.reduce((s, x) => s + Number(x.net || 0), 0);
+        body.innerHTML = `
+          <table class="data-table">
+            <thead><tr><th>رقم</th><th>التاريخ</th><th>الاسم</th><th>المبلغ</th><th>العملة</th></tr></thead>
+            <tbody>
+              ${list.length ? list.slice().reverse().map((x, i) => `
+                <tr class="${i % 2 === 0 ? 'stripe-even' : 'stripe-odd'}">
+                  <td>${x.autoSeq}</td>
+                  <td>${x.date || ''}</td>
+                  <td>${x.party}<div class="meta">${x.credit ? 'آجل' : 'نقد'}${x.isReturn ? ' - مرتجع' : ''}${x.supplierInvoiceNo ? ' | فاتورة: ' + x.supplierInvoiceNo : ''}</div></td>
+                  <td><strong>${Number(x.net).toLocaleString()}</strong></td>
+                  <td>${x.currency}</td>
+                </tr>
+              `).join('') : '<tr><td colspan="5" style="text-align:center;">لا توجد فواتير مسجلة</td></tr>'}
+            </tbody>
+          </table>`;
+        footer.textContent = total.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      } else if (activeModule === 'accounts') {
+        const accounts = readKey(KEYS.accounts, []);
+        const groups = ['العملاء', 'الموردون', 'الصناديق', 'البنوك', 'حسابات أخرى'];
+        body.innerHTML = groups.map(g => {
+          const isExpandable = g !== 'حسابات أخرى';
+          const isOpen = !isExpandable || !!expandedGroups[g];
+          const rows = accounts.filter(a => (a.group || 'حسابات أخرى') === g);
+          return `
+            <div class="acc-group">
+              <div class="acc-header" ${isExpandable ? `onclick="toggleAccGroup('${g}')"` : ''}>
+                <span>${g} (${rows.length})</span>
+                <span>${isExpandable ? (isOpen ? '▾' : '▸') : ''}</span>
+              </div>
+              ${isOpen ? rows.map(a => `
+                <div class="acc-row" onclick="openStatement('${a.name.replace(/'/g, "\\'")}')">
+                  <div><strong>${a.name}</strong><div class="meta">${a.group}</div></div>
+                  <strong>${getAccountBalance(a.name).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+                </div>
+              `).join('') : ''}
+            </div>`;
+        }).join('');
+        footer.textContent = `إجمالي الحسابات: ${accounts.length}`;
+      } else if (activeModule === 'reports') {
+        const items = readKey(KEYS.items, []);
+        const shortages = items.filter(it => Number(it.qty) <= Number(it.reorderPoint ?? 0));
+        const invs = readKey(KEYS.invoices, []);
+        const sales = invs.filter(x => x.mode === 'sale').reduce((s, x) => s + Number(x.net || 0), 0);
+        const purchases = invs.filter(x => x.mode === 'purchase').reduce((s, x) => s + Number(x.net || 0), 0);
+        const stockVal = items.reduce((s, x) => s + (Number(x.qty) * Number(x.cost || 0)), 0);
+        body.innerHTML = `
+          <div class="form-row">
+            <button class="${reportTab === 'summary' ? 'primary' : 'secondary'}" onclick="reportTab='summary';renderModuleData();">ملخص التقارير</button>
+            <button class="${reportTab === 'shortages' ? 'primary' : 'secondary'}" onclick="reportTab='shortages';renderModuleData();">تقرير النواقص (${shortages.length})</button>
+          </div>
+          ${reportTab === 'summary' ? `
+            <div class="list-card"><span>إجمالي المبيعات</span><strong>${sales.toLocaleString()}</strong></div>
+            <div class="list-card"><span>إجمالي المشتريات</span><strong>${purchases.toLocaleString()}</strong></div>
+            <div class="list-card"><span>قيمة المخزون بالتكلفة</span><strong>${stockVal.toLocaleString()}</strong></div>
+          ` : `
+            <table class="data-table">
+              <thead><tr><th>رقم</th><th>الصنف</th><th>المتاح</th><th>حد الطلب</th></tr></thead>
+              <tbody>
+                ${shortages.length ? shortages.map((it, i) => `
+                  <tr class="${i % 2 === 0 ? 'stripe-even' : 'stripe-odd'}">
+                    <td>${it.code}</td><td><strong>${it.name}</strong></td>
+                    <td><span class="badge-warn">${it.qty}</span></td><td>${it.reorderPoint ?? 0}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="4" style="text-align:center;">لا توجد نواقص حالياً</td></tr>'}
+              </tbody>
+            </table>`}`;
+        footer.textContent = `النواقص: ${shortages.length}`;
+      } else if (activeModule === 'currencies') {
+        const s = readKey(KEYS.settings, {});
+        const rates = readKey(KEYS.rateHistory, []);
+        body.innerHTML = `
+          <div class="list-card">
+            <div><strong>العملة الافتراضية:</strong> ${s.defaultCurrency || 'ريال سعودي'}</div>
+            <select style="width:auto;padding:6px 10px;" onchange="changeDefaultCurrency(this.value)">
+              ${['ريال سعودي', 'ريال يمني', 'دولار'].map(c => `<option ${s.defaultCurrency === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>العملة</th><th>السعر</th><th>من تاريخ</th><th>إلى تاريخ</th><th></th></tr></thead>
+            <tbody>
+              ${rates.map((r, i) => `
+                <tr class="${i % 2 === 0 ? 'stripe-even' : 'stripe-odd'}">
+                  <td>${r.currency}</td><td>${r.rate}</td><td>${r.fromDate}</td><td>${r.toDate || '-'}</td>
+                  <td><button class="danger-sm" onclick="deleteRate(${i})">🗑</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+        footer.textContent = `السجلات: ${rates.length}`;
+      } else if (activeModule === 'vouchers' || activeModule === 'journal') {
+        const vouchers = readKey(KEYS.vouchers, []);
+        const net = vouchers.reduce((s, v) => s + (v.type === 'قبض' ? Number(v.amount) : -Number(v.amount)), 0);
+        body.innerHTML = vouchers.length ? vouchers.slice().reverse().map(v => `
+          <div class="list-card">
+            <div><strong>#${v.number} — ${v.type}</strong> — ${v.party}<div class="meta">${v.date} | ${v.note || ''}</div></div>
+            <strong>${Number(v.amount).toLocaleString()} ${v.currency}</strong>
+          </div>
+        `).join('') : '<div class="list-card"><span>لا توجد سندات أو قيود</span></div>';
+        footer.textContent = `الصافي: ${net.toLocaleString()}`;
+      } else if (activeModule === 'stock') {
+        const items = readKey(KEYS.items, []);
+        body.innerHTML = items.map(it => `<div class="list-card"><div><strong>#${it.code} ${it.name}</strong><div class="meta">المخزن الرئيسي</div></div><span class="badge">الرصيد: ${it.qty}</span></div>`).join('');
+        footer.textContent = `الأصناف المخزنية: ${items.length}`;
+      } else if (activeModule === 'settings') {
+        renderSettingsPane();
+        footer.textContent = 'الضبط';
+      }
+    }
+
+    function renderItemsRows() {
+      const tbody = document.getElementById('itemsTbody');
+      const items = readKey(KEYS.items, []);
+      const filtered = smartSearchItems(items, itemCodeQuery, itemDescQuery);
+      if (!tbody) return;
+      tbody.innerHTML = filtered.length ? filtered.map(({ it, idx }, i) => `
+        <tr class="clickable-row ${i % 2 === 0 ? 'stripe-even' : 'stripe-odd'}" onclick="openItemCardDialog(${idx})">
+          <td><strong>${it.code}</strong></td>
+          <td><strong>${it.name}</strong><div class="meta">${it.unit} | متاح: ${it.qty} | حد الطلب: ${it.reorderPoint ?? 0}</div></td>
+          <td>${it.group || 'عام'}</td>
+          <td>${it.openingQty}</td>
+          <td>${it.cost}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="5" style="text-align:center;">لا توجد أصناف مطابقة</td></tr>';
+      document.getElementById('moduleFooterText').textContent = `الظاهرة: ${filtered.length} من ${items.length}`;
+    }
+
+    function renderSettingsPane() {
+      const pane = document.getElementById('settingsPane');
+      if (!pane) return;
+      if (settingsTab === 'profile') {
+        const c = readKey(KEYS.company, {});
+        pane.innerHTML = `
+          <div class="list-card" style="display:block;">
+            <div class="dialog-title"><span>البيانات الشخصية (ترويسة الطباعة)</span></div>
+            <input id="cmpName" value="${c.name || ''}" placeholder="اسم المنشأة أو المحل" style="margin-bottom:8px;" />
+            <input id="cmpAddress" value="${c.address || ''}" placeholder="العنوان" style="margin-bottom:8px;" />
+            <input id="cmpPhones" value="${c.phones || ''}" placeholder="أرقام التواصل" style="margin-bottom:8px;" />
+            <label class="meta">الشعار</label>
+            <input type="file" accept="image/*" onchange="handleLogoUpload(this)" style="margin-bottom:8px;" />
+            ${c.logo ? `<img src="${c.logo}" class="print-logo" style="margin-bottom:8px;" />` : ''}
+            <textarea id="cmpBanks" rows="3" placeholder="الحسابات البنكية">${c.banks || ''}</textarea>
+            <div class="dialog-actions"><button class="primary" style="width:auto;" onclick="saveCompany()">حفظ البيانات</button></div>
+          </div>`;
+      } else if (settingsTab === 'users') {
+        const users = readKey(KEYS.users, []);
+        pane.innerHTML = `
+          <div class="list-card" style="display:block;">
+            <div class="dialog-title"><span>إضافة مستخدم وصلاحيات</span></div>
+            <div class="form-row">
+              <input id="usrName" placeholder="اسم المستخدم" />
+              <input id="usrRole" placeholder="الدور (مثال: محاسب)" />
+            </div>
+            <div class="perm-grid">
+              ${PERMS.map(p => `<label class="perm-item"><input type="checkbox" class="usrPerm" value="${p}" checked /> ${p}</label>`).join('')}
+            </div>
+            <div class="dialog-actions"><button class="primary" style="width:auto;" onclick="addUser()">إضافة مستخدم</button></div>
+          </div>
+          ${users.map((u, i) => `
+            <div class="list-card">
+              <div><strong>${u.name}</strong> <span class="badge">${u.role}</span><div class="meta">${(u.perms || []).join('، ')}</div></div>
+              ${i > 0 ? `<button class="danger-sm" onclick="deleteUser(${i})">حذف</button>` : ''}
+            </div>
+          `).join('')}`;
+      } else if (settingsTab === 'backup') {
+        const b = readKey(KEYS.backup, {});
+        pane.innerHTML = `
+          <div class="list-card" style="display:block;">
+            <div class="dialog-title"><span>خيارات حفظ البيانات</span></div>
+            <label class="meta">مكان الحفظ</label>
+            <select id="bkpDest" style="margin-bottom:8px;">
+              <option value="local" ${b.destination === 'local' ? 'selected' : ''}>تخزين محلي على الجهاز</option>
+              <option value="download" ${b.destination === 'download' ? 'selected' : ''}>تنزيل ملف نسخة احتياطية (JSON)</option>
+              <option value="cloud" ${b.destination === 'cloud' ? 'selected' : ''}>حساب سحابي (Google Drive)</option>
+            </select>
+            <div class="form-row">
+              <div><label class="meta">ساعة النسخ الاحتياطي</label><input id="bkpTime" type="time" value="${b.time || '22:00'}" /></div>
+              <div><label class="meta">الحساب المرفوع إليه</label><input id="bkpAccount" value="${b.account || ''}" placeholder="example@gmail.com" /></div>
+            </div>
+            <div class="dialog-actions">
+              <button class="secondary" style="width:auto;" onclick="exportData()">أخذ نسخة الآن</button>
+              <button class="primary" style="width:auto;" onclick="saveBackupPrefs()">حفظ الخيارات</button>
+            </div>
+            <div class="note-box">ملاحظة: المتصفح لا يرفع الملفات تلقائياً إلى Google Drive في الخلفية دون تفويض OAuth/تكامل خارجي؛ يُحفظ الجدول والبيانات محلياً ويمكنك تصدير النسخة في أي وقت.</div>
+          </div>`;
+      }
+    }
+
+    function handleLogoUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const c = readKey(KEYS.company, {});
+        c.logo = reader.result;
+        writeKey(KEYS.company, c);
+        renderSettingsPane();
+      };
+      reader.readAsDataURL(file);
+    }
+    function saveCompany() {
+      const c = readKey(KEYS.company, {});
+      c.name = document.getElementById('cmpName').value.trim();
+      c.address = document.getElementById('cmpAddress').value.trim();
+      c.phones = document.getElementById('cmpPhones').value.trim();
+      c.banks = document.getElementById('cmpBanks').value.trim();
+      writeKey(KEYS.company, c);
+      alert('تم حفظ البيانات الشخصية.');
+    }
+    function addUser() {
+      const name = document.getElementById('usrName').value.trim();
+      const role = document.getElementById('usrRole').value.trim() || 'مستخدم';
+      if (!name) return;
+      const perms = Array.from(document.querySelectorAll('.usrPerm:checked')).map(el => el.value);
+      const users = readKey(KEYS.users, []);
+      users.push({ name, role, perms });
+      writeKey(KEYS.users, users);
+      renderSettingsPane();
+    }
+    function deleteUser(i) { const users = readKey(KEYS.users, []); users.splice(i, 1); writeKey(KEYS.users, users); renderSettingsPane(); }
+    function saveBackupPrefs() {
+      const b = readKey(KEYS.backup, {});
+      b.destination = document.getElementById('bkpDest').value;
+      b.time = document.getElementById('bkpTime').value;
+      b.account = document.getElementById('bkpAccount').value.trim();
+      writeKey(KEYS.backup, b);
+      alert('تم حفظ خيارات النسخ الاحتياطي.');
+    }
+
+    function renderCompanyHeaderHTML() {
+      const c = readKey(KEYS.company, {});
+      if (!c.name && !c.address && !c.phones && !c.banks && !c.logo) return '';
+      return `
+        <div class="print-header-box">
+          ${c.logo ? `<img src="${c.logo}" class="print-logo" />` : ''}
+          <div>
+            <strong>${c.name || ''}</strong>
+            <div class="meta">${[c.address, c.phones].filter(Boolean).join(' | ')}</div>
+            ${c.banks ? `<div class="meta">${c.banks.replace(/\n/g, ' — ')}</div>` : ''}
+          </div>
+        </div>`;
+    }
+    function printCurrentInvoice() { window.print(); }
+
+    function toggleAccGroup(g) { expandedGroups[g] = !expandedGroups[g]; renderModuleData(); }
+    function getAccountBalance(name) {
+      let bal = 0;
+      readKey(KEYS.invoices, []).forEach(x => { if (x.party === name) bal += x.mode === 'sale' ? Number(x.net || 0) : -Number(x.net || 0); });
+      readKey(KEYS.vouchers, []).forEach(v => { if (v.party === name) bal += v.type === 'قبض' ? -Number(v.amount || 0) : Number(v.amount || 0); });
+      return bal;
+    }
+
+    function openStatement(name) {
+      activeStatementAccount = name;
+      document.getElementById('stmtTitle').textContent = name;
+      const invs = readKey(KEYS.invoices, []).filter(x => x.party === name).map(x => ({
+        date: x.date, note: `${x.mode === 'sale' ? 'مبيعات' : 'مشتريات'} #${x.autoSeq}`,
+        delta: x.mode === 'sale' ? Number(x.net || 0) : -Number(x.net || 0)
+      }));
+      const vs = readKey(KEYS.vouchers, []).filter(v => v.party === name).map(v => ({
+        date: v.date, note: `سند ${v.type} #${v.number}`,
+        delta: v.type === 'قبض' ? -Number(v.amount || 0) : Number(v.amount || 0)
+      }));
+      const tx = [...invs, ...vs].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      let running = 0;
+      const rows = tx.map(t => { running += t.delta; return { ...t, balance: running }; });
+      document.getElementById('stmtBody').innerHTML = `
+        ${renderCompanyHeaderHTML()}
+        <table class="data-table">
+          <thead><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th><th>الرصيد</th></tr></thead>
+          <tbody>
+            ${rows.length ? rows.slice().reverse().map((r, i) => `
+              <tr class="${i % 2 === 0 ? 'stripe-even' : 'stripe-odd'}">
+                <td>${r.date || ''}</td><td><strong>${Math.abs(r.delta).toLocaleString()}</strong></td>
+                <td>${r.note}</td><td><strong>${r.balance.toLocaleString()}</strong></td>
+              </tr>
+            `).join('') : '<tr><td colspan="4" style="text-align:center;">لا توجد حركات</td></tr>'}
+          </tbody>
+        </table>`;
+      document.getElementById('stmtBalanceText').textContent = `الرصيد: ${running.toLocaleString()} ${readKey(KEYS.settings, {}).defaultCurrency || 'ريال سعودي'}`;
+      document.getElementById('statementWindow').classList.add('open');
+    }
+    function closeStatement() { document.getElementById('statementWindow').classList.remove('open'); }
+
+    function changeDefaultCurrency(val) { const s = readKey(KEYS.settings, {}); s.defaultCurrency = val; writeKey(KEYS.settings, s); renderModuleData(); }
+    function openAddRateDialog() {
+      openDialog(`
+        <div class="dialog-title"><span>إضافة سعر صرف</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>
+        <select id="rateCurr" style="margin-bottom:8px;"><option>ريال يمني</option><option>ريال سعودي</option><option>دولار</option></select>
+        <div class="form-row">
+          <input type="number" id="rateVal" step="0.00001" placeholder="سعر الصرف" />
+          <input type="date" id="rateFrom" value="${new Date().toISOString().slice(0, 10)}" />
+        </div>
+        <div class="dialog-actions"><button class="secondary" style="width:auto;" onclick="closeDialog()">إلغاء</button><button class="primary" style="width:auto;" onclick="saveRate()">موافق</button></div>
+      `);
+    }
+    function saveRate() {
+      const currency = document.getElementById('rateCurr').value;
+      const rate = Number(document.getElementById('rateVal').value);
+      const fromDate = document.getElementById('rateFrom').value;
+      if (!rate) return;
+      const rates = readKey(KEYS.rateHistory, []);
+      if (rates.length && rates[0].currency === currency && !rates[0].toDate) rates[0].toDate = fromDate;
+      rates.unshift({ currency, rate, fromDate, toDate: '' });
+      writeKey(KEYS.rateHistory, rates);
+      closeDialog(); renderModuleData();
+    }
+    function deleteRate(i) { const rates = readKey(KEYS.rateHistory, []); rates.splice(i, 1); writeKey(KEYS.rateHistory, rates); renderModuleData(); }
+
+    function openVoucherDialog(presetAccount = '') {
+      openDialog(`
+        <div class="dialog-title"><span>سند جديد</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>
+        <div class="form-row">
+          <select id="vType"><option value="قبض">سند قبض</option><option value="صرف">سند صرف</option></select>
+          <input type="number" id="vAmount" step="0.01" placeholder="المبلغ" />
+        </div>
+        <div style="position:relative;margin-bottom:8px;">
+          <input id="vParty" value="${presetAccount}" placeholder="ابحث عن اسم الحساب..." autocomplete="off" onfocus="renderVoucherAccounts()" oninput="renderVoucherAccounts()" />
+          <div class="dropdown-list" id="vAccountDropdown"></div>
+        </div>
+        <input id="vNote" placeholder="البيان" />
+        <div class="dialog-actions"><button class="secondary" style="width:auto;" onclick="closeDialog()">إلغاء</button><button class="primary" style="width:auto;" onclick="saveVoucher()">حفظ</button></div>
+      `);
+      renderVoucherAccounts();
+    }
+    function renderVoucherAccounts() {
+      const box = document.getElementById('vAccountDropdown');
+      const input = document.getElementById('vParty');
+      if (!box || !input) return;
+      const q = normAr(input.value);
+      const accs = readKey(KEYS.accounts, []).filter(a => !q || normAr(a.name).includes(q));
+      box.innerHTML = accs.length
+        ? accs.map(a => `<div class="dropdown-row" onclick="selectVoucherAccount('${a.name.replace(/'/g, "\\'")}')"><strong>${a.name}</strong><span class="meta">${a.group}</span></div>`).join('')
+        : `<div class="dropdown-row"><span>لا يوجد حساب مطابق</span></div>`;
+      box.classList.add('open');
+    }
+    function selectVoucherAccount(name) { document.getElementById('vParty').value = name; document.getElementById('vAccountDropdown').classList.remove('open'); }
+    function saveVoucher() {
+      const type = document.getElementById('vType').value;
+      const amount = Number(document.getElementById('vAmount').value);
+      const party = document.getElementById('vParty').value.trim();
+      const note = document.getElementById('vNote').value.trim();
+      if (!amount || !party) { alert('أدخل اسم الحساب والمبلغ.'); return; }
+      const number = nextAutoSeq('vouchers');
+      const s = readKey(KEYS.settings, {});
+      const vouchers = readKey(KEYS.vouchers, []);
+      vouchers.push({ number, type, amount, party, note, currency: s.defaultCurrency || 'ريال سعودي', date: new Date().toISOString().slice(0, 10) });
+      writeKey(KEYS.vouchers, vouchers);
+      closeDialog();
+      if (document.getElementById('statementWindow').classList.contains('open')) openStatement(activeStatementAccount);
+      if (activeModule) renderModuleData();
+    }
+
+    function openStockOpDialog() {
+      const items = readKey(KEYS.items, []);
+      openDialog(`
+        <div class="dialog-title"><span>عملية مخزنية</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>
+        <select id="stItem" style="margin-bottom:8px;">${items.map((it, i) => `<option value="${i}">#${it.code} - ${it.name} (${it.qty})</option>`).join('')}</select>
+        <div class="form-row"><select id="stType"><option value="in">توريد (+)</option><option value="out">صرف (-)</option></select><input type="number" id="stQty" step="0.01" placeholder="الكمية" /></div>
+        <div class="dialog-actions"><button class="secondary" style="width:auto;" onclick="closeDialog()">إلغاء</button><button class="primary" style="width:auto;" onclick="saveStockOp()">تنفيذ</button></div>
+      `);
+    }
+    function saveStockOp() {
+      const idx = Number(document.getElementById('stItem').value);
+      const type = document.getElementById('stType').value;
+      const qty = Number(document.getElementById('stQty').value) || 0;
+      const items = readKey(KEYS.items, []);
+      if (!items[idx] || !qty) return;
+      items[idx].qty = Number(items[idx].qty) + (type === 'in' ? qty : -qty);
+      writeKey(KEYS.items, items);
+      closeDialog(); renderModuleData();
+    }
+
+    function openItemCardDialog(editIdx = null) {
+      const items = readKey(KEYS.items, []);
+      const isEdit = editIdx !== null && items[editIdx];
+      const nextCode = String((readKey(KEYS.settings, {}).seq?.items || items.length) + 1);
+      const it = isEdit ? items[editIdx] : {
+        code: nextCode, name: document.getElementById('invItemSearch')?.value?.trim() || '',
+        group: 'عام', unit: 'حبة', openingQty: 0, qty: 0, cost: 0, sellPrice: 0, reorderPoint: 0, expiry: '', notes: '', roundTo: 0
+      };
+      openDialog(`
+        <div class="dialog-title">
+          <span>${isEdit ? 'بطاقة الصنف #' + it.code : 'إضافة صنف #' + it.code}</span>
+          ${isEdit ? `<button class="secondary" style="width:auto;padding:5px 10px;font-size:12px;" onclick="openItemMovement('${it.code}')">حركة الصنف</button>` : ''}
+        </div>
+        <input id="icName" value="${it.name}" placeholder="إسم الصنف" style="margin-bottom:8px;" />
+        <div class="form-row"><input id="icGroup" value="${it.group}" placeholder="مجموعة الصنف" /><input id="icUnit" value="${it.unit}" placeholder="الوحدة الأساسية" /></div>
+        <div class="form-row"><input id="icOpen" type="number" step="0.01" value="${it.openingQty}" placeholder="الكمية الافتتاحية" /><input id="icCost" type="number" step="0.01" value="${it.cost}" placeholder="تكلفة الوحدة" /></div>
+        <div class="form-row"><input id="icReorder" type="number" step="0.01" value="${it.reorderPoint ?? 0}" placeholder="حد الطلب" /><input id="icExpiry" type="date" value="${it.expiry || ''}" /></div>
+        <div class="form-row">
+          <select id="icRound">
+            <option value="0" ${Number(it.roundTo) === 0 ? 'selected' : ''}>تدوير المبيعات: بدون</option>
+            <option value="10" ${Number(it.roundTo) === 10 ? 'selected' : ''}>تدوير إلى 10</option>
+            <option value="100" ${Number(it.roundTo) === 100 ? 'selected' : ''}>تدوير إلى 100</option>
+            <option value="1000" ${Number(it.roundTo) === 1000 ? 'selected' : ''}>تدوير إلى 1000</option>
+          </select>
+          <input id="icNotes" value="${it.notes || ''}" placeholder="ملاحظات" />
+        </div>
+        <div class="dialog-actions"><button class="secondary" style="width:auto;" onclick="closeDialog()">إلغاء</button><button class="primary" style="width:auto;" onclick="saveItemCard(${isEdit ? editIdx : 'null'},'${it.code}')">موافق</button></div>
+      `);
+    }
+    function saveItemCard(editIdx, code) {
+      const items = readKey(KEYS.items, []);
+      const name = document.getElementById('icName').value.trim();
+      if (!name) return;
+      const openingQty = Number(document.getElementById('icOpen').value) || 0;
+      const cost = Number(document.getElementById('icCost').value) || 0;
+      const record = {
+        code, name,
+        group: document.getElementById('icGroup').value.trim() || 'عام',
+        unit: document.getElementById('icUnit').value.trim() || 'حبة',
+        openingQty, qty: editIdx !== null ? items[editIdx].qty : openingQty,
+        cost, sellPrice: editIdx !== null ? items[editIdx].sellPrice : cost,
+        reorderPoint: Number(document.getElementById('icReorder').value) || 0,
+        expiry: document.getElementById('icExpiry').value,
+        roundTo: Number(document.getElementById('icRound').value) || 0,
+        notes: document.getElementById('icNotes').value.trim()
+      };
+      if (editIdx !== null) items[editIdx] = record;
+      else { items.push(record); nextAutoSeq('items'); }
+      writeKey(KEYS.items, items);
+      closeDialog();
+      if (activeModule === 'items' || activeModule === 'reports') renderModuleData();
+      if (document.getElementById('invoiceWindow').classList.contains('open')) openAddRowDialogByCode(code);
+    }
+
+    function openItemMovement(code) {
+      const invs = readKey(KEYS.invoices, []);
+      const rows = [];
+      invs.forEach(inv => (inv.rows || []).forEach(r => { if (String(r.code) === String(code)) rows.push({ date: inv.date, type: inv.mode === 'sale' ? 'بيع' : 'شراء', qty: r.qty, price: r.price, party: inv.party }); }));
+      openDialog(`
+        <div class="dialog-title"><span>حركة الصنف #${code}</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>
+        ${rows.length ? rows.map(r => `<div class="list-card"><div><strong>${r.type}</strong> — ${r.party}<div class="meta">${r.date}</div></div><strong>${r.qty} × ${r.price}</strong></div>`).join('') : '<div class="list-card"><span>لا توجد حركات مسجلة</span></div>'}
+      `);
+    }
+
+    function roundSalePrice(price, roundTo) {
+      const r = Number(roundTo) || 0;
+      if (!r) return Number(price) || 0;
+      return Math.round((Number(price) || 0) / r) * r;
+    }
+
+    function openInvoiceEditor(mode) {
+      invMode = mode;
+      const s = readKey(KEYS.settings, {});
+      invAutoSeq = (Number(s.seq?.[mode === 'sale' ? 'sales' : 'purchases']) || 0) + 1;
+      invRows = [];
+      invCurrency = s.defaultCurrency || 'ريال سعودي';
+      document.getElementById('invCompanyHeader').innerHTML = renderCompanyHeaderHTML();
+      document.getElementById('invIsCredit').checked = true;
+      document.getElementById('invIsReturn').checked = false;
+      document.getElementById('invDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('invPartyInput').value = '';
+      document.getElementById('invPartyInput').placeholder = mode === 'sale' ? 'العميل' : 'المورد';
+      document.getElementById('invNumber').value = '';
+      document.getElementById('invNumber').placeholder = mode === 'purchase' ? 'رقم فاتورة المورد' : 'ملاحظة رقمية';
+      document.getElementById('invNotes').value = '';
+      document.getElementById('invItemCode').value = '';
+      document.getElementById('invItemSearch').value = '';
+      document.getElementById('invDiscount').value = 0;
+      document.getElementById('invFees').value = 0;
+      document.getElementById('invPaid').value = 0;
+      syncInvoiceCurrencyUI();
+      syncInvoiceTitle();
+      renderInvoiceRows();
+      document.getElementById('invoiceWindow').classList.add('open');
+    }
+    function closeInvoiceEditor() { closeDropdowns(); document.getElementById('invoiceWindow').classList.remove('open'); }
+    function syncInvoiceTitle() {
+      const credit = document.getElementById('invIsCredit').checked;
+      const ret = document.getElementById('invIsReturn').checked;
+      document.getElementById('invTitle').textContent = `${invMode === 'sale' ? 'بيع' : 'شراء'} ${credit ? 'آجل' : 'نقدي'}${ret ? ' (مرتجع)' : ''} #${invAutoSeq}`;
+    }
+    function syncInvoiceCurrencyUI() {
+      document.getElementById('invCurrencyBtn').textContent = `${invCurrency} ▾`;
+      document.getElementById('invCurrencyLabel').textContent = invCurrency;
+    }
+
+    function openPartyDropdown() { closeDropdowns(); renderPartyDropdown(); document.getElementById('partyDropdown').classList.add('open'); }
+    function renderPartyDropdown() {
+      const q = normAr(document.getElementById('invPartyInput').value);
+      const wantedGroup = invMode === 'sale' ? 'العملاء' : 'الموردون';
+      const accs = readKey(KEYS.accounts, []).filter(a => (!q || normAr(a.name).includes(q)) && (a.group === wantedGroup || !q));
+      const box = document.getElementById('partyDropdown');
+      box.innerHTML = accs.length
+        ? accs.map(a => `<div class="dropdown-row" onclick="selectParty('${a.name.replace(/'/g, "\\'")}')"><strong>${a.name}</strong><span class="meta">${a.group}</span></div>`).join('')
+        : `<div class="dropdown-row" onclick="openNewPartyDialog()"><span>إضافة جديد</span><strong>+</strong></div>`;
+    }
+    function selectParty(p) { document.getElementById('invPartyInput').value = p; closeDropdowns(); }
+    function openNewPartyDialog() {
+      openDialog(`
+        <div class="dialog-title"><span>إضافة جديد</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>
+        <input id="newPartyName" placeholder="الاسم" style="margin-bottom:8px;" />
+        <select id="newPartyGroup"><option ${invMode === 'sale' ? 'selected' : ''}>العملاء</option><option ${invMode === 'purchase' ? 'selected' : ''}>الموردون</option><option>الصناديق</option><option>البنوك</option><option>حسابات أخرى</option></select>
+        <div class="dialog-actions"><button class="secondary" style="width:auto;" onclick="closeDialog()">إلغاء</button><button class="primary" style="width:auto;" onclick="saveNewParty()">حفظ</button></div>
+      `);
+    }
+    function saveNewParty() {
+      const name = document.getElementById('newPartyName').value.trim();
+      const group = document.getElementById('newPartyGroup').value;
+      if (!name) return;
+      const accs = readKey(KEYS.accounts, []);
+      if (!accs.some(a => a.name === name)) { accs.push({ name, group, opening: 0 }); writeKey(KEYS.accounts, accs); }
+      document.getElementById('invPartyInput').value = name;
+      closeDialog();
+    }
+
+    function openCurrencyPicker() {
+      const currs = ['ريال سعودي', 'ريال يمني', 'دولار'];
+      openDialog(`<div class="dialog-title"><span>اختر العملة</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>${currs.map(c => `<div class="list-card" style="cursor:pointer;" onclick="pickInvCurr('${c}')"><strong>${c}</strong></div>`).join('')}`);
+    }
+    function pickInvCurr(c) { invCurrency = c; syncInvoiceCurrencyUI(); closeDialog(); }
+
+    function openItemDropdown() { closeDropdowns(); renderItemDropdown(); document.getElementById('itemDropdown').classList.add('open'); }
+    function renderItemDropdown() {
+      const codeQ = document.getElementById('invItemCode').value.trim();
+      const nameQ = document.getElementById('invItemSearch').value.trim();
+      const ranked = smartSearchItems(readKey(KEYS.items, []), codeQ, nameQ);
+      const box = document.getElementById('itemDropdown');
+      box.innerHTML = ranked.length
+        ? ranked.map(({ it }) => `<div class="dropdown-row" onclick="openAddRowDialogByCode('${it.code}')"><div><strong>${it.name}</strong><div class="meta">رقم: ${it.code} | متاح: ${it.qty}</div></div><strong>${invMode === 'sale' ? roundSalePrice(it.sellPrice, it.roundTo) : it.cost}</strong></div>`).join('')
+        : `<div class="dropdown-row" onclick="openItemCardDialog()"><span>صنف جديد</span><strong>+</strong></div>`;
+    }
+
+    function openAddRowDialogByCode(code) {
+      closeDropdowns();
+      const items = readKey(KEYS.items, []);
+      const idx = items.findIndex(it => String(it.code) === String(code));
+      if (idx === -1) return;
+      const it = items[idx];
+      const price = invMode === 'sale' ? roundSalePrice(it.sellPrice, it.roundTo) : it.cost;
+      openDialog(`
+        <div class="dialog-title"><span>${it.name}</span><button class="info-badge-btn" onclick="openItemInfoDialog(${idx})">i</button></div>
+        <div class="form-row"><input id="dlgQty" type="number" step="0.01" value="" placeholder="الكمية" oninput="syncDlg('qty')" /><input id="dlgPrice" type="number" step="0.01" value="${price}" placeholder="السعر" oninput="syncDlg('price')" /></div>
+        <input id="dlgTotal" type="number" step="0.01" value="" placeholder="الإجمالي" oninput="syncDlg('total')" />
+        <div class="dialog-actions"><button class="secondary" style="width:auto;" onclick="closeDialog()">إلغاء</button><button class="primary" style="width:auto;" onclick="confirmRow('${it.code}','${it.name.replace(/'/g, "\\'")}')">إضافة</button></div>
+      `);
+    }
+    function syncDlg(src) {
+      const q = Number(document.getElementById('dlgQty').value) || 0;
+      const p = Number(document.getElementById('dlgPrice').value) || 0;
+      const t = Number(document.getElementById('dlgTotal').value) || 0;
+      if (src === 'qty' || src === 'price') document.getElementById('dlgTotal').value = q ? (q * p).toFixed(2) : '';
+      else if (src === 'total' && q > 0) document.getElementById('dlgPrice').value = (t / q).toFixed(2);
+    }
+    function confirmRow(code, name) {
+      const qty = Number(document.getElementById('dlgQty').value);
+      const price = Number(document.getElementById('dlgPrice').value) || 0;
+      if (!qty) { alert('أدخل الكمية.'); return; }
+      invRows.push({ code, name, qty, price });
+      document.getElementById('invItemCode').value = '';
+      document.getElementById('invItemSearch').value = '';
+      closeDialog(); renderInvoiceRows();
+    }
+    function openItemInfoDialog(idx) {
+      const it = readKey(KEYS.items, [])[idx];
+      if (!it) return;
+      openDialog(`
+        <div class="dialog-title"><span>بيانات الصنف</span><button class="icon-btn" style="color:#0f172a;background:#e2e8f0;" onclick="closeDialog()">✕</button></div>
+        <div class="list-card"><span>الكمية المتاحة</span><strong>${it.qty}</strong></div>
+        <div class="list-card"><span>حد الطلب</span><strong>${it.reorderPoint ?? 0}</strong></div>
+        <div class="list-card"><span>سعر البيع</span><strong>${it.sellPrice}</strong></div>
+        <div class="list-card"><span>تكلفة الشراء</span><strong>${it.cost}</strong></div>
+        <div class="list-card"><span>تدوير المبيعات</span><strong>${it.roundTo || 0}</strong></div>
+      `);
+    }
+
+    function renderInvoiceRows() {
+      document.getElementById('invRowsBody').innerHTML = invRows.map((r, i) => `
+        <tr class="${i % 2 === 0 ? 'stripe-even' : 'stripe-odd'}">
+          <td><strong>${r.name}</strong><div class="meta">#${r.code}</div></td><td>${r.qty}</td><td>${r.price}</td>
+          <td><strong>${(r.qty * r.price).toFixed(2)}</strong></td>
+          <td><button class="danger-sm" onclick="invRows.splice(${i},1);renderInvoiceRows();">✕</button></td>
+        </tr>
+      `).join('');
+      recalcTotals();
+    }
+    function recalcTotals() {
+      const sub = invRows.reduce((s, r) => s + (r.qty * r.price), 0);
+      const disc = Number(document.getElementById('invDiscount').value) || 0;
+      const fees = Number(document.getElementById('invFees').value) || 0;
+      const paid = Number(document.getElementById('invPaid').value) || 0;
+      const net = Math.max(0, sub - disc + fees);
+      document.getElementById('invNet').textContent = net.toFixed(2);
+      document.getElementById('invRemaining').textContent = Math.max(0, net - paid).toFixed(2);
+    }
+
+    function saveInvoice() {
+      if (!invRows.length) { alert('أضف صنفاً واحداً على الأقل.'); return; }
+      const isReturn = document.getElementById('invIsReturn').checked;
+      const items = readKey(KEYS.items, []);
+      invRows.forEach(r => {
+        const it = items.find(x => String(x.code) === String(r.code));
+        if (it) {
+          const delta = invMode === 'purchase' ? r.qty : -r.qty;
+          it.qty = Number(it.qty) + (isReturn ? -delta : delta);
+          if (invMode === 'purchase' && !isReturn) it.cost = r.price;
+        }
+      });
+      writeKey(KEYS.items, items);
+
+      const party = document.getElementById('invPartyInput').value.trim() || 'نقدي';
+      const accs = readKey(KEYS.accounts, []);
+      if (party !== 'نقدي' && !accs.some(a => a.name === party)) {
+        accs.push({ name: party, group: invMode === 'sale' ? 'العملاء' : 'الموردون', opening: 0 });
+        writeKey(KEYS.accounts, accs);
+      }
+
+      const autoSeq = nextAutoSeq(invMode === 'sale' ? 'sales' : 'purchases');
+      const invs = readKey(KEYS.invoices, []);
+      invs.push({
+        autoSeq, mode: invMode,
+        supplierInvoiceNo: invMode === 'purchase' ? document.getElementById('invNumber').value.trim() : '',
+        party, currency: invCurrency, date: document.getElementById('invDate').value,
+        credit: document.getElementById('invIsCredit').checked, isReturn, rows: invRows,
+        net: Number(document.getElementById('invNet').textContent) || 0
+      });
+      writeKey(KEYS.invoices, invs);
+      closeInvoiceEditor();
+      if (activeModule) renderModuleData();
+    }
+
+    function openDialog(html) { document.getElementById('dialogCard').innerHTML = html; document.getElementById('dialogBackdrop').classList.add('open'); }
+    function closeDialog() { document.getElementById('dialogBackdrop').classList.remove('open'); }
+    function closeDropdowns() { document.getElementById('partyDropdown').classList.remove('open'); document.getElementById('itemDropdown').classList.remove('open'); }
+    function shareApp() { if (navigator.share) navigator.share({ title: 'باصديق سوفت', url: location.href }).catch(() => {}); }
+    function exportData() {
+      const payload = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [k, readKey(v, [])]));
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'basaddiq-backup.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    seedDefaults();
+  </script>
+</body>
+</html>
