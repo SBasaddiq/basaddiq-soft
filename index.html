@@ -1292,6 +1292,40 @@
     };
   })();
 </script>
+<script>
+  (function addCloudTestButton() {
+    const testBtn = document.createElement('button');
+    testBtn.textContent = 'اختبار إرسال فاتورة';
+    testBtn.style.cssText = 'position:fixed;bottom:64px;left:16px;z-index:9999;background:#0369a1;color:#fff;border:none;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,0.2);cursor:pointer;';
+
+    testBtn.onclick = async () => {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) {
+          alert('سجّل الدخول أولاً عبر زر سحابة: دخول');
+          return;
+        }
+        const { data, error } = await sb.rpc('create_invoice_atomic', {
+          p_workspace_id: WORKSPACE_ID,
+          p_kind: 'sale',
+          p_currency: 'SAR',
+          p_exchange_rate: 1,
+          p_total: 111,
+          p_payload: { customer: 'باسم بريكان (اختبار)', note: 'فحص الربط المباشر' }
+        });
+        if (error) {
+          alert('خطأ من Supabase:\n' + error.message + '\n\n' + (error.details || error.hint || ''));
+        } else {
+          alert('نجح الإرسال! رقم/بيانات السجل:\n' + JSON.stringify(data));
+        }
+      } catch (e) {
+        alert('خطأ برمجي:\n' + (e.message || e));
+      }
+    };
+
+    document.body.appendChild(testBtn);
+  })();
+</script>
 
 </body>
 </html>
