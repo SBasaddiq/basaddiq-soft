@@ -1159,5 +1159,73 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
     seedDefaults();
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://vcdykklzldrehbafqsuc.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_t0eHfG82UUAXi6A8XeD8oQ_MNgE8aBu';
+  const WORKSPACE_ID = '9515c6fc-a825-441d-a346-368f6eb67835';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const QUEUE_KEY = 'basaddiq_offline_invoices_v1';
+
+  async function signInBasaddiq(email, password) {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    await flushInvoiceQueue();
+    return data.user;
+  }
+
+  function enqueueInvoice(invoice) {
+    const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    queue.push({ ...invoice, queued_at: Date.now() });
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  }
+
+  async function createInvoiceCloud(invoice) {
+    const payload = {
+      p_workspace_id: WORKSPACE_ID,
+      p_kind: invoice.kind,
+      p_currency: invoice.currency || 'YER',
+      p_exchange_rate: invoice.exchange_rate || 1,
+      p_total: invoice.total || 0,
+      p_payload: invoice.payload || {}
+    };
+
+    if (!navigator.onLine) {
+      enqueueInvoice(invoice);
+      return { queued: true };
+    }
+
+    const { data, error } = await sb.rpc('create_invoice_atomic', payload);
+    if (error) {
+      enqueueInvoice(invoice);
+      return { queued: true, error };
+    }
+    return { queued: false, data };
+  }
+
+  async function flushInvoiceQueue() {
+    if (!navigator.onLine) return;
+    const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    if (!queue.length) return;
+
+    const remaining = [];
+    for (const inv of queue) {
+      const { error } = await sb.rpc('create_invoice_atomic', {
+        p_workspace_id: WORKSPACE_ID,
+        p_kind: inv.kind,
+        p_currency: inv.currency || 'YER',
+        p_exchange_rate: inv.exchange_rate || 1,
+        p_total: inv.total || 0,
+        p_payload: inv.payload || {}
+      });
+      if (error) remaining.push(inv);
+    }
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
+  }
+
+  window.addEventListener('online', flushInvoiceQueue);
+</script>
+
 </body>
 </html>
