@@ -1266,6 +1266,32 @@
     }
   })();
 </script>
+<script>
+  (function autoSyncInvoices() {
+    const origWriteKey = window.writeKey;
+    if (typeof origWriteKey !== 'function') return;
+
+    const seenSeqs = new Set();
+    window.writeKey = function (key, value) {
+      const res = origWriteKey.apply(this, arguments);
+      if (key === (window.KEYS && window.KEYS.invoices) && Array.isArray(value) && value.length) {
+        const last = value[value.length - 1];
+        const marker = `${last.mode || 'sale'}-${last.autoSeq || value.length}`;
+        if (!seenSeqs.has(marker) && typeof createInvoiceCloud === 'function') {
+          seenSeqs.add(marker);
+          createInvoiceCloud({
+            kind: last.mode === 'purchase' ? 'purchase' : 'sale',
+            currency: last.currency || 'SAR',
+            exchange_rate: 1,
+            total: Number(last.net || 0),
+            payload: last
+          }).catch(() => {});
+        }
+      }
+      return res;
+    };
+  })();
+</script>
 
 </body>
 </html>
