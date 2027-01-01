@@ -1226,6 +1226,46 @@
 
   window.addEventListener('online', flushInvoiceQueue);
 </script>
+<script>
+  (function addCloudLoginUI() {
+    const btn = document.createElement('button');
+    btn.id = 'basaddiq-cloud-btn';
+    btn.textContent = 'سحابة: دخول';
+    btn.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;background:#15803d;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-family:inherit;font-size:14px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,0.2);cursor:pointer;';
+
+    btn.onclick = async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        await flushInvoiceQueue();
+        alert('أنت مسجل الدخول بالفعل: ' + session.user.email + '\nتمت مزامنة الفواتير المعلقة.');
+        return;
+      }
+      const email = prompt('أدخل البريد الإلكتروني لحسابك في Supabase:');
+      if (!email) return;
+      const password = prompt('أدخل كلمة المرور:');
+      if (!password) return;
+      try {
+        const user = await signInBasaddiq(email.trim(), password);
+        btn.textContent = 'سحابة: متصل ✓';
+        btn.style.background = '#166534';
+        alert('تم تسجيل الدخول بنجاح: ' + user.email);
+      } catch (e) {
+        alert('خطأ في الدخول: ' + (e.message || e));
+      }
+    };
+
+    document.body.appendChild(btn);
+
+    if (typeof sb !== 'undefined') {
+      sb.auth.getSession().then(({ data: { session } }) => {
+        if (session) {
+          btn.textContent = 'سحابة: متصل ✓';
+          btn.style.background = '#166534';
+        }
+      });
+    }
+  })();
+</script>
 
 </body>
 </html>
